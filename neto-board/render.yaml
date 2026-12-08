@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: neto-board
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/info
+    envVars:
+      - key: HOST_KEY
+        sync: false

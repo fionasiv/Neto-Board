@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1a">
+<title>neto-board</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0d1a; --panel:#151833; --line:#262a52; --ink:#f4f3ff; --muted:#9a9cc4;
+    --coral:#ff6b5b; --teal:#2ad3b0; --sun:#ffc94a; --violet:#8b7bff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Rubik",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+    background:
+      radial-gradient(120% 60% at 100% 0%, rgba(139,123,255,.28), transparent 60%),
+      radial-gradient(90% 50% at 0% 100%, rgba(42,211,176,.18), transparent 60%),
+      var(--bg);
+    color:var(--ink); min-height:100dvh;
+    display:flex; flex-direction:column; align-items:center;
+    padding:max(20px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%; max-width:520px; display:flex; flex-direction:column; gap:18px; flex:1}
+  .top{display:flex; align-items:center; justify-content:space-between; font-size:14px; color:var(--muted)}
+  .brand{display:flex; align-items:center; gap:8px; font-weight:700; color:var(--ink); letter-spacing:.2px}
+  .dots{display:flex; gap:4px}
+  .dots i{width:8px; height:8px; border-radius:50%; display:block}
+  .conn{display:flex; align-items:center; gap:6px}
+  .conn::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--muted)}
+  .conn.on::before{background:var(--teal); box-shadow:0 0 0 4px rgba(42,211,176,.18)}
+  .conn.off::before{background:var(--coral)}
+
+  .question{
+    font-size:clamp(24px, 7vw, 34px); font-weight:800; line-height:1.2; margin:8px 0 0;
+    text-wrap:balance;
+  }
+  .hint{color:var(--muted); font-size:15px; margin:-6px 0 0}
+
+  form{display:flex; flex-direction:column; gap:12px; margin-top:4px}
+  .field{position:relative}
+  input{
+    width:100%; font:inherit; font-size:20px; color:var(--ink);
+    background:var(--panel); border:2px solid var(--line); border-radius:18px;
+    padding:18px 18px 18px 64px; outline:none; transition:border-color .2s, box-shadow .2s;
+  }
+  input::placeholder{color:#6d70a0}
+  input:focus{border-color:var(--violet); box-shadow:0 0 0 5px rgba(139,123,255,.18)}
+  .counter{position:absolute; left:16px; top:50%; transform:translateY(-50%); font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
+  button{
+    font:inherit; font-size:19px; font-weight:700; border:0; border-radius:18px; padding:17px;
+    background:linear-gradient(135deg, var(--coral), #ff8a5c); color:#1a0d10; cursor:pointer;
+    box-shadow:0 10px 30px -10px rgba(255,107,91,.7); transition:transform .1s, opacity .2s;
+  }
+  button:active{transform:scale(.98)}
+  button:disabled{background:var(--panel); color:#5e618f; box-shadow:none; cursor:not-allowed}
+
+  .status{min-height:24px; font-size:15px; text-align:center; transition:color .2s}
+  .status.ok{color:var(--teal)} .status.err{color:var(--coral)}
+
+  .closed{
+    display:none; background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    padding:18px; text-align:center; color:var(--muted); font-size:16px;
+  }
+  body.is-closed .closed{display:block}
+  body.is-closed form{display:none}
+
+  .mine{margin-top:6px}
+  .mine h2{font-size:14px; font-weight:500; color:var(--muted); margin:0 0 10px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{
+    background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:999px;
+    padding:7px 14px; font-size:15px; animation:pop .35s cubic-bezier(.2,.9,.3,1.4);
+    unicode-bidi:plaintext;
+  }
+  @keyframes pop{from{transform:scale(.6); opacity:0} to{transform:none; opacity:1}}
+  .foot{margin-top:auto; text-align:center; font-size:12px; color:#5e618f; padding-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><span class="dots"><i style="background:var(--coral)"></i><i style="background:var(--sun)"></i><i style="background:var(--teal)"></i></span><span dir="ltr">neto-board</span></div>
+    <div class="conn" id="conn">מתחבר…</div>
+  </div>
+
+  <h1 class="question" id="question" dir="auto">…</h1>
+  <p class="hint">אפשר לשלוח כמה רעיונות — כל אחד בנפרד</p>
+
+  <form id="form" autocomplete="off">
+    <div class="field">
+      <input id="input" name="w" type="text" enterkeyhint="send" placeholder="כתבו כאן…" dir="auto" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false">
+      <span class="counter" id="counter">0/120</span>
+    </div>
+    <button id="btn" type="submit" disabled>שליחה</button>
+  </form>
+  <div class="closed">ההגשה סגורה כרגע. חכו להנחיה מהמנחה 🙂</div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <section class="mine" id="mineWrap" hidden>
+    <h2>מה ששלחתם</h2>
+    <div class="chips" id="mine"></div>
+  </section>
+
+  <div class="foot">התשובות מוצגות ללא שם</div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const input = $("input"), btn = $("btn"), statusEl = $("status"), conn = $("conn");
+  let maxLen = 120, ws = null, retry = 0, connected = false, round = null, sending = false;
+
+  let cid = null;
+  try { cid = localStorage.getItem("lw_cid"); } catch {}
+  if (!cid) {
+    cid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+    try { localStorage.setItem("lw_cid", cid); } catch {}
+  }
+
+  function loadMine() { try { return JSON.parse(localStorage.getItem("lw_mine") || "{}"); } catch { return {}; } }
+  function saveMine(m) { try { localStorage.setItem("lw_mine", JSON.stringify(m)); } catch {} }
+  let mine = loadMine(); // { round, items: [] }
+
+  function renderMine() {
+    const items = (mine.round === round && mine.items) ? mine.items : [];
+    $("mineWrap").hidden = items.length === 0;
+    const box = $("mine");
+    box.textContent = "";
+    items.forEach(t => { const s = document.createElement("span"); s.className = "chip"; s.textContent = t; box.appendChild(s); });
+  }
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = "status " + (cls || "");
+  }
+
+  function updateBtn() {
+    const len = [...input.value.trim()].length;
+    $("counter").textContent = `${[...input.value].length}/${maxLen}`;
+    btn.disabled = !connected || sending || len === 0;
+  }
+
+  function connect() {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(`${proto}://${location.host}/ws`);
+    ws.onopen = () => {
+      retry = 0; connected = true;
+      conn.textContent = "מחובר"; conn.className = "conn on";
+      ws.send(JSON.stringify({ t: "hello", role: "participant", cid }));
+      updateBtn();
+    };
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.t === "meta") {
+        $("question").textContent = m.question;
+        document.title = m.question;
+        document.body.classList.toggle("is-closed", !m.open);
+        maxLen = m.maxLen || 120; input.maxLength = maxLen;
+        if (round !== null && m.round !== round) setStatus("");
+        round = m.round;
+        renderMine(); updateBtn();
+      } else if (m.t === "ack") {
+        sending = false;
+        if (m.ok) {
+          if (mine.round !== round) mine = { round, items: [] };
+          mine.items.push(m.text); saveMine(mine); renderMine();
+          input.value = ""; setStatus("נשלח! אפשר לשלוח עוד ✓", "ok");
+          if (navigator.vibrate) navigator.vibrate(30);
+        } else {
+          const msg = {
+            closed: "ההגשה סגורה כרגע",
+            empty: "צריך לכתוב משהו 🙂",
+            slow: "רגע… נסו שוב בעוד שנייה",
+            dup: "כבר שלחתם את התשובה הזו",
+            limit: "הגעתם למספר התשובות המקסימלי",
+          }[m.reason] || "משהו השתבש, נסו שוב";
+          setStatus(msg, "err");
+        }
+        updateBtn(); input.focus();
+      }
+    };
+    ws.onclose = () => {
+      connected = false; sending = false;
+      conn.textContent = "מתחבר מחדש…"; conn.className = "conn off";
+      updateBtn();
+      const delay = Math.min(10000, 500 * 2 ** retry++) + Math.random() * 400;
+      setTimeout(connect, delay);
+    };
+    ws.onerror = () => { try { ws.close(); } catch {} };
+  }
+
+  input.addEventListener("input", () => { updateBtn(); if (statusEl.classList.contains("err")) setStatus(""); });
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || !connected || sending) return;
+    sending = true; updateBtn();
+    ws.send(JSON.stringify({ t: "submit", text }));
+    setTimeout(() => { if (sending) { sending = false; updateBtn(); } }, 5000);
+  });
+
+  connect();
+})();
+</script>
+</body>
+</html>
